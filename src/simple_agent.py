@@ -7,6 +7,7 @@ from src.config import load_events, load_repositories, save_events
 from src.github_client import GitHubClient
 from src.llm_client import LLMClient
 from src.models import SyncResult, WatchEvent
+from src.prompt_loader import load_prompt
 from src.report_writer import save_daily_report
 
 
@@ -112,30 +113,27 @@ class WatchAgent:
         return sorted(events, key=lambda item: (item.score, item.updated_at), reverse=True)[:20]
 
     def generate_ai_report(self, events: list[WatchEvent]) -> str:
-        system_prompt = (
-            "你是一个面向开发者、技术负责人和项目管理者的关注源动态分析 Agent。"
-            "当前数据源只有 GitHub，但你的报告表达应面向未来多来源 Watch Agent。"
-            "请用中文生成简洁、可行动的 Markdown 报告，不要提及 commits。"
-        )
-        user_prompt = "请根据这些关注源事件生成一份动态分析报告：\n\n"
+        system_prompt = load_prompt("report_system.md")
+        event_template = load_prompt("report_event_template.md")
+        user_prompt_parts = [load_prompt("report_user_intro.md"), ""]
         for event in events:
             labels = ", ".join(event.labels or [])
-            user_prompt += (
-                f"- source_type: {event.source_type}\n"
-                f"  source_name: {event.source_name}\n"
-                f"  type: {event.event_type}\n"
-                f"  title: {event.title}\n"
-                f"  state: {event.state}\n"
-                f"  labels: {labels}\n"
-                f"  comments: {event.comments}\n"
-                f"  score: {event.score}\n"
-                f"  url: {event.url}\n"
-                f"  summary: {self.compact_body(event.body)}\n"
+            user_prompt_parts.append(
+                event_template.format(
+                    source_type=event.source_type,
+                    source_name=event.source_name,
+                    event_type=event.event_type,
+                    title=event.title,
+                    state=event.state,
+                    labels=labels,
+                    comments=event.comments,
+                    score=event.score,
+                    url=event.url,
+                    summary=self.compact_body(event.body),
+                )
             )
-        user_prompt += (
-            "\n报告结构必须严格包含：今日重点、重要更新、风险提醒、建议关注、来源明细。"
-            "优先解释这些变化对开发者或项目负责人的影响。每个要点尽量附上原链接。"
-        )
+        user_prompt_parts.extend(["", load_prompt("report_user_instructions.md")])
+        user_prompt = "\n".join(user_prompt_parts)
         return self.llm.complete(system_prompt=system_prompt, user_prompt=user_prompt)
 
     def compact_body(self, body: str, limit: int = 300) -> str:

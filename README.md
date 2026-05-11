@@ -24,6 +24,7 @@ github-agent/
   data/
     events.json
   reports/
+  prompts/
   src/
     config.py
     github_client.py
@@ -65,6 +66,17 @@ python app.py
 - `body`
 - `labels`
 - `score`
+
+## Prompt 管理
+
+AI 报告生成相关提示词统一放在 `prompts/` 目录：
+
+- `report_system.md`
+- `report_user_intro.md`
+- `report_event_template.md`
+- `report_user_instructions.md`
+
+调整报告风格、结构或约束时，优先修改这些 prompt 文件。
 
 ## 可选配置
 
