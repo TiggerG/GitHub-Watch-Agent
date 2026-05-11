@@ -71,12 +71,9 @@ python app.py
 
 AI 报告生成相关提示词统一放在 `prompts/` 目录：
 
-- `report_system.md`
-- `report_user_intro.md`
-- `report_event_template.md`
-- `report_user_instructions.md`
+- `report_generation.md`
 
-调整报告风格、结构或约束时，优先修改这些 prompt 文件。
+这是一份完整的 Markdown 提示词文档，包含角色、上下文、输入事件、输出结构、写作规则和判断提示。调整报告风格、结构或约束时，优先修改这个文件。
 
 ## 可选配置
 

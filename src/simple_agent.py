@@ -113,27 +113,30 @@ class WatchAgent:
         return sorted(events, key=lambda item: (item.score, item.updated_at), reverse=True)[:20]
 
     def generate_ai_report(self, events: list[WatchEvent]) -> str:
-        system_prompt = load_prompt("report_system.md")
-        event_template = load_prompt("report_event_template.md")
-        user_prompt_parts = [load_prompt("report_user_intro.md"), ""]
+        system_prompt = (
+            "你是 Watch Agent 的报告生成器。"
+            "请严格遵循用户提供的 Markdown 提示词生成报告。"
+        )
+        event_lines: list[str] = []
         for event in events:
             labels = ", ".join(event.labels or [])
-            user_prompt_parts.append(
-                event_template.format(
-                    source_type=event.source_type,
-                    source_name=event.source_name,
-                    event_type=event.event_type,
-                    title=event.title,
-                    state=event.state,
-                    labels=labels,
-                    comments=event.comments,
-                    score=event.score,
-                    url=event.url,
-                    summary=self.compact_body(event.body),
+            event_lines.append(
+                "\n".join(
+                    [
+                        f"- source_type: {event.source_type}",
+                        f"  source_name: {event.source_name}",
+                        f"  type: {event.event_type}",
+                        f"  title: {event.title}",
+                        f"  state: {event.state}",
+                        f"  labels: {labels}",
+                        f"  comments: {event.comments}",
+                        f"  score: {event.score}",
+                        f"  url: {event.url}",
+                        f"  summary: {self.compact_body(event.body)}",
+                    ]
                 )
             )
-        user_prompt_parts.extend(["", load_prompt("report_user_instructions.md")])
-        user_prompt = "\n".join(user_prompt_parts)
+        user_prompt = load_prompt("report_generation.md").format(events="\n\n".join(event_lines))
         return self.llm.complete(system_prompt=system_prompt, user_prompt=user_prompt)
 
     def compact_body(self, body: str, limit: int = 300) -> str:
