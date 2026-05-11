@@ -10,7 +10,7 @@ from src.config import (
     remove_repository,
 )
 from src.report_writer import list_reports, read_report
-from src.simple_agent import SimpleGitHubAgent
+from src.simple_agent import WatchAgent
 
 
 load_environment()
@@ -44,7 +44,7 @@ def remove_repo_ui(full_name: str) -> tuple[str, str]:
 
 
 def sync_updates_ui() -> tuple[str, str]:
-    agent = SimpleGitHubAgent()
+    agent = WatchAgent()
     results, logs = agent.sync_updates()
     if not results:
         summary = "暂无同步结果。"
@@ -63,7 +63,7 @@ def sync_updates_ui() -> tuple[str, str]:
 
 
 def generate_report_ui() -> tuple[str, str]:
-    agent = SimpleGitHubAgent()
+    agent = WatchAgent()
     content, status = agent.generate_daily_report()
     return status, content
 
@@ -76,13 +76,13 @@ def read_report_ui(filename: str) -> str:
     return read_report(filename)
 
 
-with gr.Blocks(title="GitHub Watch Agent") as demo:
+with gr.Blocks(title="Watch Agent") as demo:
     gr.Markdown(
         """
-        # GitHub Watch Agent
+        # Watch Agent
 
-        一个用 **Python + Gradio + 手写 Agent** 实现的学习项目。
-        当前版本只检索 releases、Pull Requests、Issues，不拉取 commits。
+        一个用 **Python + Gradio + 手写 Agent** 实现的关注源动态分析项目。
+        当前 v0.x 版本只支持 GitHub，未来可扩展 RSS、网站热点、X 等来源。
         """
     )
 

@@ -16,8 +16,16 @@ class Repository:
 
 
 @dataclass
-class GitHubEvent:
-    repo: str
+class WatchSource:
+    source_type: str
+    name: str
+    url: str = ""
+
+
+@dataclass
+class WatchEvent:
+    source_type: str
+    source_name: str
     event_type: str
     title: str
     url: str
@@ -30,15 +38,21 @@ class GitHubEvent:
     comments: int = 0
     score: int = 0
 
+    @property
+    def repo(self) -> str:
+        """Backward-compatible alias while GitHub remains the only source."""
+        return self.source_name
+
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["labels"] = self.labels or []
         return data
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "GitHubEvent":
+    def from_dict(cls, data: dict[str, Any]) -> "WatchEvent":
         return cls(
-            repo=data.get("repo", ""),
+            source_type=data.get("source_type", "github"),
+            source_name=data.get("source_name") or data.get("repo", ""),
             event_type=data.get("event_type", ""),
             title=data.get("title", ""),
             url=data.get("url", ""),
@@ -51,6 +65,9 @@ class GitHubEvent:
             comments=int(data.get("comments", 0) or 0),
             score=int(data.get("score", 0) or 0),
         )
+
+
+GitHubEvent = WatchEvent
 
 
 @dataclass

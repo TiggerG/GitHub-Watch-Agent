@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-from src.models import GitHubEvent, Repository
+from src.models import Repository, WatchEvent
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -80,16 +80,16 @@ def remove_repository(full_name: str) -> tuple[bool, str]:
     return True, f"已删除订阅：{repo.full_name}"
 
 
-def load_events() -> list[GitHubEvent]:
+def load_events() -> list[WatchEvent]:
     ensure_project_files()
     try:
         raw_events = json.loads(EVENTS_FILE.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         raw_events = []
-    return [GitHubEvent.from_dict(item) for item in raw_events]
+    return [WatchEvent.from_dict(item) for item in raw_events]
 
 
-def save_events(events: list[GitHubEvent]) -> None:
+def save_events(events: list[WatchEvent]) -> None:
     ensure_project_files()
     payload = [event.to_dict() for event in events]
     EVENTS_FILE.write_text(

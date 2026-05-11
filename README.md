@@ -1,6 +1,8 @@
-# GitHub Watch Agent
+# Watch Agent
 
-这是一个用于学习 Python 和 AI Agent 入门的小项目。它使用 Gradio 提供界面，通过 GitHub API 检索公开仓库的 releases、Pull Requests、Issues，然后用一个手写 Simple Agent 生成 Markdown 日报。
+Watch Agent 是一个用 Python 和 Gradio 构建的关注源动态分析 Agent。当前 v0.x 版本以 GitHub 为唯一实际数据源，通过 GitHub API 检索公开仓库的 releases、Pull Requests、Issues，然后用手写 Agent 生成 Markdown 分析报告。
+
+长期方向是扩展为多来源 Watch Agent：GitHub、RSS/网站热点、X 热点等都可以作为关注源。v0.2.0 只做轻量多来源架构预留，暂不接入 RSS、X 或网页抓取。
 
 当前版本刻意保持简单：
 
@@ -43,10 +45,26 @@ python app.py
 
 打开 Gradio 给出的本地地址后，可以：
 
-1. 在“订阅管理”添加公开仓库，例如 `openai/openai-python`
+1. 在“订阅管理”添加公开 GitHub 仓库，例如 `openai/openai-python`
 2. 在“更新检索”拉取 releases、PR、issues
-3. 在“报告生成”生成日报
+3. 在“报告生成”生成关注源动态分析报告
 4. 在“历史报告”查看本地报告
+
+## 多来源预留
+
+当前配置文件仍是 `config/repos.yaml`，订阅输入仍使用 GitHub 仓库格式 `owner/repo`。后续接入 RSS、网站热点、X 等来源时，会迁移到更通用的 `config/sources.yaml`。
+
+内部事件模型已经使用通用字段：
+
+- `source_type`
+- `source_name`
+- `event_type`
+- `title`
+- `url`
+- `author`
+- `body`
+- `labels`
+- `score`
 
 ## 可选配置
 

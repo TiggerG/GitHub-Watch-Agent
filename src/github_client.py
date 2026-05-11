@@ -6,7 +6,7 @@ from typing import Any
 
 import requests
 
-from src.models import GitHubEvent, Repository
+from src.models import Repository, WatchEvent
 
 
 def clean_event_body(body: str | None) -> str:
@@ -40,7 +40,7 @@ class GitHubClient:
         if resolved_token:
             self.session.headers["Authorization"] = f"Bearer {resolved_token}"
 
-    def fetch_repository_events(self, repo: Repository) -> tuple[list[GitHubEvent], dict[str, int]]:
+    def fetch_repository_events(self, repo: Repository) -> tuple[list[WatchEvent], dict[str, int]]:
         releases = self.fetch_releases(repo)
         pull_requests = self.fetch_pull_requests(repo)
         issues = self.fetch_issues(repo)
@@ -51,13 +51,14 @@ class GitHubClient:
         }
         return [*releases, *pull_requests, *issues], counts
 
-    def fetch_releases(self, repo: Repository, limit: int = 10) -> list[GitHubEvent]:
+    def fetch_releases(self, repo: Repository, limit: int = 10) -> list[WatchEvent]:
         items = self._get(f"/repos/{repo.full_name}/releases", {"per_page": limit})
-        events: list[GitHubEvent] = []
+        events: list[WatchEvent] = []
         for item in items:
             events.append(
-                GitHubEvent(
-                    repo=repo.full_name,
+                WatchEvent(
+                    source_type="github",
+                    source_name=repo.full_name,
                     event_type="release",
                     title=item.get("name") or item.get("tag_name") or "Untitled release",
                     url=item.get("html_url", ""),
@@ -72,17 +73,18 @@ class GitHubClient:
             )
         return events
 
-    def fetch_pull_requests(self, repo: Repository, limit: int = 20) -> list[GitHubEvent]:
+    def fetch_pull_requests(self, repo: Repository, limit: int = 20) -> list[WatchEvent]:
         items = self._get(
             f"/repos/{repo.full_name}/pulls",
             {"state": "closed", "sort": "updated", "direction": "desc", "per_page": limit},
         )
-        events: list[GitHubEvent] = []
+        events: list[WatchEvent] = []
         for item in items:
             state = "merged" if item.get("merged_at") else item.get("state", "closed")
             events.append(
-                GitHubEvent(
-                    repo=repo.full_name,
+                WatchEvent(
+                    source_type="github",
+                    source_name=repo.full_name,
                     event_type="pull_request",
                     title=item.get("title", "Untitled pull request"),
                     url=item.get("html_url", ""),
@@ -97,18 +99,19 @@ class GitHubClient:
             )
         return events
 
-    def fetch_issues(self, repo: Repository, limit: int = 20) -> list[GitHubEvent]:
+    def fetch_issues(self, repo: Repository, limit: int = 20) -> list[WatchEvent]:
         items = self._get(
             f"/repos/{repo.full_name}/issues",
             {"state": "all", "sort": "updated", "direction": "desc", "per_page": limit},
         )
-        events: list[GitHubEvent] = []
+        events: list[WatchEvent] = []
         for item in items:
             if "pull_request" in item:
                 continue
             events.append(
-                GitHubEvent(
-                    repo=repo.full_name,
+                WatchEvent(
+                    source_type="github",
+                    source_name=repo.full_name,
                     event_type="issue",
                     title=item.get("title", "Untitled issue"),
                     url=item.get("html_url", ""),
